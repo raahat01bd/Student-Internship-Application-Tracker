@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url এখানে লিখবেন না, prisma.config.ts থেকে আসবে
+}
+
+enum Role {
+  STUDENT
+  RECRUITER
+  ADMIN
+}
+
+model User {
+  id       String @id @default(cuid())
+  email    String @unique
+  password String
+  name     String
+  role     Role   @default(STUDENT)
+
+  company      Company?
+  applications Application[]
+  bookmarks    Bookmark[]
+}
+
+model Company {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  website     String?
+  userId      String  @unique
+  user        User    @relation(fields: [userId], references: [id])
+
+  internships Internship[]
+}
+
+model Internship {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  requirements String
+  deadline     DateTime
+  status       String   @default("PENDING")
+
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+
+  applications Application[]
+  bookmarks    Bookmark[]
+}
+
+model Application {
+  id     String @id @default(cuid())
+  status String @default("APPLIED")
+  cvUrl  String
+
+  studentId    String
+  student      User       @relation(fields: [studentId], references: [id])
+  internshipId String
+  internship   Internship @relation(fields: [internshipId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Bookmark {
+  id String @id @default(cuid())
+
+  studentId    String
+  student      User       @relation(fields: [studentId], references: [id])
+  internshipId String
+  internship   Internship @relation(fields: [internshipId], references: [id])
+
+  @@unique([studentId, internshipId])
+}
