@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  RECRUITER
+  ADMIN
+}
+
+model User {
+  id         String  @id @default(cuid())
+  email      String  @unique
+  password   String
+  name       String
+  role       Role    @default(STUDENT)
+  isApproved Boolean @default(true)
+
+  image        String?
+  bio          String?
+  education    String?
+  experience   String?
+  skills       String?
+  defaultCvUrl String?
+
+  company      Company?
+  applications Application[]
+  bookmarks    Bookmark[]
+}
+
+model Company {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  website     String?
+  logoUrl     String?
+  userId      String  @unique
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  internships Internship[]
+}
+
+model Internship {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  requirements String
+  deadline     DateTime
+  status       String   @default("PENDING")
+
+  jobType         String  @default("Full-time")
+  hours           String?
+  salary          String?
+  vacancy         Int     @default(1)
+  rejectionReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  applications Application[]
+  bookmarks    Bookmark[]
+}
+
+model Application {
+  id               String    @id @default(cuid())
+  status           String    @default("APPLIED")
+  cvUrl            String
+  interviewDate    DateTime?
+  interviewDetails String?
+
+  studentId    String
+  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  internshipId String
+  internship   Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model Bookmark {
+  id String @id @default(cuid())
+
+  studentId    String
+  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  internshipId String
+  internship   Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, internshipId])
+}
